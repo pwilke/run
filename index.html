@@ -1,0 +1,32 @@
+<!doctype HTML>
+<html>
+    <head>
+        <title>Run calculator</title>
+        <meta charset="utf-8"/>
+    </head>
+    <body onload="update()">
+        <fieldset id="fspace">
+            <legend>Pace</legend>
+            <input type="text" id="pace" value="3'25"/><br>
+            Pace = <span id="pace-out"></span> min/km<br>
+            Speed = <span id="speed-out"></span> km/h<br>
+        </fieldset>
+        <fieldset>
+            <legend>Distances</legend>
+            <div id="dists"></div>
+        </fieldset>
+        <fieldset>
+            Distance to cover: <input type="text" id="distanceToCover" value="21.1"/><br>
+            Duration goal: <input type="text" id="durationGoal" value="1h30"/><br>
+            <div id="paceForDistance"></div>
+        </fieldset>
+         <fieldset>
+            <legend>Durées</legend>
+            Pace: <input type="text" id="durationPace"/><br>
+            Duration: <input type="text" id="duration"/><br>
+            <div id="durations"></div>
+        </fieldset>
+        <script type="text/javascript" src="run.js">
+        </script>
+    </body>
+</html>
