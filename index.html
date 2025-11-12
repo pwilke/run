@@ -3,10 +3,20 @@
     <head>
         <title>Run calculator</title>
         <meta charset="utf-8"/>
+        <style type="text/css">
+         table,tr,td,th {
+             border: 1px solid black;
+             border-collapse:collapse;
+         }
+         td {
+             padding:0.3em;
+         }
+        </style>
     </head>
     <body onload="update()">
         <fieldset id="fspace">
             <legend>Pace</legend>
+            <input type="checkbox" id="vma" checked/> VMA<br>
             <input type="text" id="pace" value="3'25"/><br>
             Pace = <span id="pace-out"></span> min/km<br>
             Speed = <span id="speed-out"></span> km/h<br>

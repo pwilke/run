@@ -1,18 +1,46 @@
 function parsePace(s){
-    let re = /(\d+)['m]?((\d+)["s]?)?/;
-    var m = s.match(re);
-    console.log("Match: " + m);
-    if (m === null)
-        return [0,0];
-    var min = 0;
-    var sec = 0;
-    if (m[1] !== undefined)
-        min = parseInt(m[1]);
-    if (m[3] !== undefined)
-        sec = parseInt(m[3]);
-    return [min,sec];
+    hours = 0;
+    minutes = 0;
+    seconds = 0;
+    cur = 0;
+    nextunit = 's';
+    for(var i in s){
+        c = s[i];
+        if ("h".includes(c)){
+            hours = cur; cur = 0; nextunit = 'm';
+        } else if ("'m".includes(c)){
+            minutes = cur; cur = 0; nextunit = 's';
+        } else if ("\"s".includes(c)){
+            seconds = cur; cur = 0; nextunit = 's';
+        } else if (c >= '0' && c <= '9') {
+            cur = cur * 10 + (c - '0');
+        } else {
+            console.log("?" + c);
+        }
+    }
+    if (cur != 0) {
+        if (nextunit == 'm') minutes = cur;
+        if (nextunit == 's') seconds = cur;
+    }
+    return [hours,minutes,seconds];
 }
 
+// function parsePace(s){
+//     let re = /(\d+)['m]?((\d+)["s]?)?/;
+//     var m = s.match(re);
+//     console.log("Match: " + m);
+//     if (m === null)
+//         return [0,0];
+//     var min = 0;
+//     var sec = 0;
+//     if (m[1] !== undefined)
+//         min = parseInt(m[1]);
+//     if (m[3] !== undefined)
+//         sec = parseInt(m[3]);
+//     return [min,sec];
+// }
+
+var paceVMA = document.getElementById('vma');
 var paceInput = document.getElementById('pace');
 var durationPaceInput = document.getElementById('durationPace');
 var durationInput = document.getElementById('duration');
@@ -63,33 +91,36 @@ function updateDists(pace){
         [21.1, "Semi-marathon", 85],
         [42.2, "Marathon", 80],
     ];
-    out = "";
+    out = "<table><tr><th>Distance</th><th>Temps</th><th>Allure</th><th>Vitesse</th><th>%VMA</th></tr>";
     for (const dt of distances) {
         [d,t,prc] = dt;
-        let p = (100/prc)*pace;
-        out += t + ": " + stringOfTime(calcTime(d, p)) + " (at " + stringOfTime(p) + "/km, or " + paceToSpeed(p) + "km/h)<br>";
+        let p = paceVMA.checked ? (100/prc)*pace : pace;
+        out += "<tr><td>" + t + "</td><td>" + stringOfTime(calcTime(d, p)) + "</td><td>" + stringOfTime(p) + "/km </td><td>" + paceToSpeed(p) + "km/h</td><td>" + prc + "</td></tr>\n";
     }
-    dists.innerHTML = out;
+    dists.innerHTML = out + "</table>";
 
 }
 
 function update(){
-    [min, sec] = parsePace(paceInput.value);
+    [hour, min, sec] = parsePace(paceInput.value);
+    min += hour*60;
     paceOutput.innerHTML = min + "'" + sec + "\"";
     var p = min * 60 + sec;
     speedOutput.innerHTML = paceToSpeed(p);
     updateDists(min*60+sec);
-    [dmin, dsec] = parsePace(durationInput.value);
-    [min, sec] = parsePace(durationPaceInput.value);
-    dist = round((dmin * 60 + dsec) / (min * 60 + sec), 2);
+    [dhour,dmin, dsec] = parsePace(durationInput.value);
+    [hour, min, sec] = parsePace(durationPaceInput.value);
+    min += hour * 60;
+    dist = round((dhour * 3600 + dmin * 60 + dsec) / (min * 60 + sec), 2);
     durations.innerHTML = "En " + stringOfTime(dmin*60+dsec) + " at " + stringOfTime(min*60+sec) + "/km, je parcourrai " + dist + "km";
-    [dmin, dsec] = parsePace(duration_goal.value);
+    [dhour, dmin, dsec] = parsePace(duration_goal.value);
     dist = dist_to_cover.value;
-    pace = (dmin * 60 + dsec) / dist;
-    pace_for_distance.innerHTML = "Il faut courir à " + stringOfTime(pace) + " pour couvrir " + dist + "km en " + stringOfTime(dmin * 60 + dsec);
+    pace = (dhour * 3600 + dmin * 60 + dsec) / dist;
+    pace_for_distance.innerHTML = "Il faut courir à " + stringOfTime(pace) + " pour couvrir " + dist + "km en " + stringOfTime(dhour * 3600 + dmin * 60 + dsec);
  
 }
 
+paceVMA.oninput = update;
 paceInput.oninput = update;
 durationInput.oninput = update;
 durationPaceInput.oninput = update;
