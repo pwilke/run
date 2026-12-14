@@ -1,7 +1,7 @@
 <!doctype HTML>
-<html>
+<html lang="fr">
     <head>
-        <title>Run calculator</title>
+        <title>Calculateur de course</title>
         <meta charset="utf-8"/>
         <style type="text/css">
          table,tr,td,th {
@@ -11,32 +11,36 @@
          td {
              padding:0.3em;
          }
+         #langToggle {
+             float: right;
+             cursor: pointer;
+         }
         </style>
     </head>
-    <body onload="update()">
+    <body>
+        <button id="langToggle" type="button">EN</button>
         <fieldset id="fspace">
-            <legend>Pace</legend>
+            <legend data-i18n="paceLegend">Allure</legend>
             <input type="checkbox" id="vma" checked/> VMA<br>
             <input type="text" id="pace" value="3'25"/><br>
-            Pace = <span id="pace-out"></span> min/km<br>
-            Speed = <span id="speed-out"></span> km/h<br>
+            <span data-i18n="paceLabel">Allure =</span> <span id="pace-out"></span> min/km<br>
+            <span data-i18n="speedLabel">Vitesse =</span> <span id="speed-out"></span> km/h<br>
         </fieldset>
         <fieldset>
-            <legend>Distances</legend>
+            <legend data-i18n="distancesLegend">Distances</legend>
             <div id="dists"></div>
         </fieldset>
-        <fieldset>
-            Distance to cover: <input type="text" id="distanceToCover" value="21.1"/><br>
-            Duration goal: <input type="text" id="durationGoal" value="1h30"/><br>
+         <fieldset>
+            <span data-i18n="distanceToCover">Distance à couvrir :</span> <input type="text" id="distanceToCover" value="21.1"/><br>
+            <span data-i18n="durationGoal">Durée cible :</span> <input type="text" id="durationGoal" value="1h30"/><br>
             <div id="paceForDistance"></div>
         </fieldset>
          <fieldset>
-            <legend>Durées</legend>
-            Pace: <input type="text" id="durationPace"/><br>
-            Duration: <input type="text" id="duration"/><br>
+            <legend data-i18n="durationsLegend">Durées</legend>
+            <span data-i18n="durationPaceLabel">Allure :</span> <input type="text" id="durationPace"/><br>
+            <span data-i18n="durationLabel">Durée :</span> <input type="text" id="duration"/><br>
             <div id="durations"></div>
         </fieldset>
-        <script type="text/javascript" src="run.js">
-        </script>
+        <script type="text/javascript" src="run.js"></script>
     </body>
 </html>
