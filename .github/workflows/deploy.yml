@@ -1,0 +1,35 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: node --test test.js
+
+      # DEPLOY_SSH_KEY is restricted on the server to
+      # "rrsync -wo -no-del -absolute /var/www/html/run": write-only, no
+      # deletes, no shell, nothing outside run/. The host key is pinned.
+      # Only the page is deployed; the review pages are uploaded by hand.
+      - name: Deploy to pwilke.fr/run/
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          echo 'pwilke.fr ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM3kFDtC8Ikttn8lUqelmWzKjqxdKnQlBhTUl4V2tvvU' > ~/.ssh/known_hosts
+          rsync -rlpcz --chmod=F664 -i \
+            -e "ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            index.html run.js time.js webpage@pwilke.fr:/var/www/html/run/
