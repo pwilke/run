@@ -1,9 +1,9 @@
-<!doctype HTML>
-<html>
+<!doctype html>
+<html lang="fr">
     <head>
-        <title>Run calculator</title>
+        <title>Calculateur de course</title>
         <meta charset="utf-8"/>
-        <style type="text/css">
+        <style>
          table,tr,td,th {
              border: 1px solid black;
              border-collapse:collapse;
@@ -11,32 +11,43 @@
          td {
              padding:0.3em;
          }
+         #langToggle {
+             float: right;
+             cursor: pointer;
+         }
         </style>
     </head>
-    <body onload="update()">
-        <fieldset id="fspace">
-            <legend>Pace</legend>
-            <input type="checkbox" id="vma" checked/> VMA<br>
-            <input type="text" id="pace" value="3'25"/><br>
-            Pace = <span id="pace-out"></span> min/km<br>
-            Speed = <span id="speed-out"></span> km/h<br>
+    <body>
+        <button id="langToggle" type="button">EN</button>
+        <fieldset>
+            <legend data-i18n="paceLegend">Allure</legend>
+            <label><input type="checkbox" id="vma" checked/> <span data-i18n="vma">VMA</span></label><br>
+            <label for="pace" data-i18n="paceLabel">Allure :</label>
+            <input type="text" id="pace" value="3'25" placeholder="3'25, 3m25s, 3:25"/><br>
+            <span data-i18n="paceEq">Allure =</span> <span id="pace-out"></span> /km<br>
+            <span data-i18n="speedEq">Vitesse =</span> <span id="speed-out"></span> km/h<br>
         </fieldset>
         <fieldset>
-            <legend>Distances</legend>
+            <legend data-i18n="distancesLegend">Distances</legend>
             <div id="dists"></div>
         </fieldset>
         <fieldset>
-            Distance to cover: <input type="text" id="distanceToCover" value="21.1"/><br>
-            Duration goal: <input type="text" id="durationGoal" value="1h30"/><br>
+            <legend data-i18n="goalLegend">Objectif</legend>
+            <label for="distanceToCover" data-i18n="distanceToCover">Distance à parcourir (km) :</label>
+            <input type="text" id="distanceToCover" value="21,1" inputmode="decimal"/><br>
+            <label for="durationGoal" data-i18n="durationGoal">Objectif de temps :</label>
+            <input type="text" id="durationGoal" value="1h30" placeholder="1h30, 1:30:00"/><br>
             <div id="paceForDistance"></div>
         </fieldset>
-         <fieldset>
-            <legend>Durées</legend>
-            Pace: <input type="text" id="durationPace"/><br>
-            Duration: <input type="text" id="duration"/><br>
+        <fieldset>
+            <legend data-i18n="durationsLegend">Durées</legend>
+            <label for="durationPace" data-i18n="durationPaceLabel">Allure :</label>
+            <input type="text" id="durationPace" value="5'00" placeholder="5'00"/><br>
+            <label for="duration" data-i18n="durationLabel">Durée :</label>
+            <input type="text" id="duration" value="45m" placeholder="45m, 1h10"/><br>
             <div id="durations"></div>
         </fieldset>
-        <script type="text/javascript" src="run.js">
-        </script>
+        <script src="time.js"></script>
+        <script src="run.js"></script>
     </body>
 </html>

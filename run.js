@@ -1,128 +1,208 @@
-function parsePace(s){
-    hours = 0;
-    minutes = 0;
-    seconds = 0;
-    cur = 0;
-    nextunit = 's';
-    for(var i in s){
-        c = s[i];
-        if ("h".includes(c)){
-            hours = cur; cur = 0; nextunit = 'm';
-        } else if ("'m".includes(c)){
-            minutes = cur; cur = 0; nextunit = 's';
-        } else if ("\"s".includes(c)){
-            seconds = cur; cur = 0; nextunit = 's';
-        } else if (c >= '0' && c <= '9') {
-            cur = cur * 10 + (c - '0');
-        } else {
-            console.log("?" + c);
-        }
+"use strict";
+
+const I18N = {
+    fr: {
+        title: "Calculateur de course",
+        toggle: "EN",
+        paceLegend: "Allure",
+        vma: "VMA",
+        paceLabel: "Allure :",
+        paceEq: "Allure =",
+        speedEq: "Vitesse =",
+        distancesLegend: "Distances",
+        thDistance: "Distance",
+        thTimes: "Temps",
+        thPace: "Allure",
+        thSpeed: "Vitesse",
+        thVma: "%VMA",
+        semi: "Demi-marathon",
+        marathon: "Marathon",
+        goalLegend: "Objectif",
+        distanceToCover: "Distance à parcourir (km) :",
+        durationGoal: "Objectif de temps :",
+        durationsLegend: "Durées",
+        durationPaceLabel: "Allure :",
+        durationLabel: "Durée :",
+        paceInvalid: "Allure invalide (exemples : 3'25, 3m25s, 3:25).",
+        durationsInvalid: "Saisissez une allure et une durée valides.",
+        goalInvalid: "Saisissez une distance et un objectif de temps valides.",
+        durationsSentence: (d) => `En ${d.dur} à ${d.pace}/km, je parcourrai ${d.dist} km`,
+        goalSentence: (d) => `Il faut courir à ${d.pace}/km (${d.speed}) pour couvrir ${d.dist} km en ${d.dur}`,
+    },
+    en: {
+        title: "Run calculator",
+        toggle: "FR",
+        paceLegend: "Pace",
+        vma: "VMA",
+        paceLabel: "Pace:",
+        paceEq: "Pace =",
+        speedEq: "Speed =",
+        distancesLegend: "Distances",
+        thDistance: "Distance",
+        thTimes: "Time",
+        thPace: "Pace",
+        thSpeed: "Speed",
+        thVma: "%VMA",
+        semi: "Semi-marathon",
+        marathon: "Marathon",
+        goalLegend: "Goal",
+        distanceToCover: "Distance to cover (km):",
+        durationGoal: "Time goal:",
+        durationsLegend: "Durations",
+        durationPaceLabel: "Pace:",
+        durationLabel: "Duration:",
+        paceInvalid: "Invalid pace (examples: 3'25, 3m25s, 3:25).",
+        durationsInvalid: "Enter a valid pace and duration.",
+        goalInvalid: "Enter a valid distance and time goal.",
+        durationsSentence: (d) => `At ${d.pace}/km for ${d.dur}, you will run ${d.dist} km`,
+        goalSentence: (d) => `To cover ${d.dist} km in ${d.dur}, you need to run at ${d.pace}/km (${d.speed})`,
+    },
+};
+
+const paceVMA = document.getElementById('vma');
+const paceInput = document.getElementById('pace');
+const durationPaceInput = document.getElementById('durationPace');
+const durationInput = document.getElementById('duration');
+const paceOutput = document.getElementById('pace-out');
+const speedOutput = document.getElementById('speed-out');
+const dists = document.getElementById('dists');
+const durations = document.getElementById('durations');
+const distToCover = document.getElementById('distanceToCover');
+const durationGoal = document.getElementById('durationGoal');
+const paceForDistance = document.getElementById('paceForDistance');
+const langToggle = document.getElementById('langToggle');
+
+const DISTANCES = [
+    // [km, label (i18n key or literal), %VMA held over that distance]
+    [0.1, "100m", 100],
+    [0.2, "200m", 100],
+    [0.4, "400m", 98],
+    [0.8, "800m", 95],
+    [1, "1000m", 90],
+    [5, "5k", 90],
+    [10, "10k", 90],
+    [21.1, "semi", 85],
+    [42.2, "marathon", 80],
+];
+
+let lang = 'fr';
+try {
+    const saved = localStorage.getItem('run-lang');
+    if (saved === 'fr' || saved === 'en') lang = saved;
+} catch (e) {
+    // storage unavailable; keep default
+}
+
+function speedText(secPerKm) {
+    const speed = paceToSpeed(secPerKm);
+    return speed === null ? '—' : speed + ' km/h';
+}
+
+function cell(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+}
+
+function updateDists(pace) {
+    const t = I18N[lang];
+    const useVMA = paceVMA.checked;
+    const headers = [t.thDistance, t.thTimes, t.thPace, t.thSpeed];
+    if (useVMA) headers.push(t.thVma);
+
+    const table = document.createElement('table');
+    const head = table.insertRow();
+    for (const h of headers) head.appendChild(cell('th', h));
+
+    for (const [d, label, prc] of DISTANCES) {
+        const p = useVMA ? (100 / prc) * pace : pace;
+        const row = table.insertRow();
+        row.appendChild(cell('td', t[label] || label));
+        row.appendChild(cell('td', stringOfTime(d * p)));
+        row.appendChild(cell('td', formatPace(p) + '/km'));
+        row.appendChild(cell('td', speedText(p)));
+        if (useVMA) row.appendChild(cell('td', prc + ' %'));
     }
-    if (cur != 0) {
-        if (nextunit == 'm') minutes = cur;
-        if (nextunit == 's') seconds = cur;
+    dists.replaceChildren(table);
+}
+
+function updatePace() {
+    const t = I18N[lang];
+    const pace = parseTime(paceInput.value);
+    if (pace === null || pace <= 0) {
+        paceOutput.textContent = '—';
+        speedOutput.textContent = '—';
+        dists.textContent = t.paceInvalid;
+        return;
     }
-    return [hours,minutes,seconds];
+    paceOutput.textContent = formatPace(pace);
+    speedOutput.textContent = paceToSpeed(pace);
+    updateDists(pace);
 }
 
-// function parsePace(s){
-//     let re = /(\d+)['m]?((\d+)["s]?)?/;
-//     var m = s.match(re);
-//     console.log("Match: " + m);
-//     if (m === null)
-//         return [0,0];
-//     var min = 0;
-//     var sec = 0;
-//     if (m[1] !== undefined)
-//         min = parseInt(m[1]);
-//     if (m[3] !== undefined)
-//         sec = parseInt(m[3]);
-//     return [min,sec];
-// }
-
-var paceVMA = document.getElementById('vma');
-var paceInput = document.getElementById('pace');
-var durationPaceInput = document.getElementById('durationPace');
-var durationInput = document.getElementById('duration');
-var paceOutput = document.getElementById('pace-out');
-var speedOutput = document.getElementById('speed-out');
-var dists = document.getElementById('dists');
-var durations = document.getElementById('durations');
-var dist_to_cover = document.getElementById('distanceToCover');
-var duration_goal = document.getElementById('durationGoal');
-var pace_for_distance = document.getElementById('paceForDistance');
-
-function round(x, n){
-    tenn = Math.pow(10, n);
-    return Math.round(x * tenn) / tenn;
-}
-
-function paceToSpeed(secPerKm){
-    kmPerSec = 3600 / secPerKm;
-    return round(kmPerSec, 2);
-}
-
-const divmod = (x, y) => [Math.floor(x / y), x % y];
-
-function stringOfTime(t){
-    t = Math.floor(t);
-    out = "";
-    [m,s] = divmod(t, 60);
-    [h,m] = divmod(m, 60);
-    if (h > 0) out += h + "h";
-    if (h > 0 || m > 0) out += m + "m";
-    if (h > 0 || m > 0 || s > 0) out += s + "s";
-    return out;
-}
-
-function calcTime(d, pace){
-    return d * pace;
-}
-
-function updateDists(pace){
-    distances = [
-        [0.1, "100m", 100],
-        [0.2, "200m", 100],
-        [0.4, "400m", 98],
-        [0.8, "800m", 95],
-        [1, "1000m", 90],
-        [5, "5k", 90],
-        [10, "10k", 90],
-        [21.1, "Semi-marathon", 85],
-        [42.2, "Marathon", 80],
-    ];
-    out = "<table><tr><th>Distance</th><th>Temps</th><th>Allure</th><th>Vitesse</th><th>%VMA</th></tr>";
-    for (const dt of distances) {
-        [d,t,prc] = dt;
-        let p = paceVMA.checked ? (100/prc)*pace : pace;
-        out += "<tr><td>" + t + "</td><td>" + stringOfTime(calcTime(d, p)) + "</td><td>" + stringOfTime(p) + "/km </td><td>" + paceToSpeed(p) + "km/h</td><td>" + prc + "</td></tr>\n";
+function updateDurations() {
+    const t = I18N[lang];
+    const duration = parseTime(durationInput.value);
+    const pace = parseTime(durationPaceInput.value);
+    if (duration === null || pace === null || duration <= 0 || pace <= 0) {
+        durations.textContent = t.durationsInvalid;
+        return;
     }
-    dists.innerHTML = out + "</table>";
-
+    const dist = round(duration / pace, 2);
+    durations.textContent = t.durationsSentence({
+        dur: stringOfTime(duration),
+        pace: formatPace(pace),
+        dist,
+    });
 }
 
-function update(){
-    [hour, min, sec] = parsePace(paceInput.value);
-    min += hour*60;
-    paceOutput.innerHTML = min + "'" + sec + "\"";
-    var p = min * 60 + sec;
-    speedOutput.innerHTML = paceToSpeed(p);
-    updateDists(min*60+sec);
-    [dhour,dmin, dsec] = parsePace(durationInput.value);
-    [hour, min, sec] = parsePace(durationPaceInput.value);
-    min += hour * 60;
-    dist = round((dhour * 3600 + dmin * 60 + dsec) / (min * 60 + sec), 2);
-    durations.innerHTML = "En " + stringOfTime(dmin*60+dsec) + " at " + stringOfTime(min*60+sec) + "/km, je parcourrai " + dist + "km";
-    [dhour, dmin, dsec] = parsePace(duration_goal.value);
-    dist = dist_to_cover.value;
-    pace = (dhour * 3600 + dmin * 60 + dsec) / dist;
-    pace_for_distance.innerHTML = "Il faut courir à " + stringOfTime(pace) + " pour couvrir " + dist + "km en " + stringOfTime(dhour * 3600 + dmin * 60 + dsec);
- 
+function updatePaceForDistance() {
+    const t = I18N[lang];
+    const dist = parseDistance(distToCover.value);
+    const goal = parseTime(durationGoal.value);
+    if (dist === null || goal === null || goal <= 0) {
+        paceForDistance.textContent = t.goalInvalid;
+        return;
+    }
+    const pace = goal / dist;
+    paceForDistance.textContent = t.goalSentence({
+        pace: formatPace(pace),
+        speed: speedText(pace),
+        dist,
+        dur: stringOfTime(goal),
+    });
 }
 
-paceVMA.oninput = update;
-paceInput.oninput = update;
-durationInput.oninput = update;
-durationPaceInput.oninput = update;
-dist_to_cover.oninput = update;
-duration_goal.oninput = update;
+function update() {
+    updatePace();
+    updateDurations();
+    updatePaceForDistance();
+}
+
+function applyLang() {
+    const t = I18N[lang];
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+        el.textContent = t[el.dataset.i18n];
+    }
+    langToggle.textContent = t.toggle;
+    update();
+}
+
+langToggle.addEventListener('click', () => {
+    lang = lang === 'fr' ? 'en' : 'fr';
+    try {
+        localStorage.setItem('run-lang', lang);
+    } catch (e) {
+        // storage unavailable; toggle still works for this page load
+    }
+    applyLang();
+});
+
+for (const el of [paceVMA, paceInput, durationInput, durationPaceInput, distToCover, durationGoal]) {
+    el.addEventListener('input', update);
+}
+paceVMA.addEventListener('change', update);
+
+applyLang();
