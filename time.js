@@ -77,7 +77,7 @@ function paceToSpeed(secPerKm) {
 const divmod = (x, y) => [Math.floor(x / y), x % y];
 
 // Formats seconds as "1h2m3s", "4m5s" or "6s". Trailing zero seconds are
-// omitted ("1h30m", not "1h30m0s"); zero gives "". Unusable values give "—".
+// omitted ("1h30m", not "1h30m0s"); under a second gives "0s". Unusable values give "—".
 function stringOfTime(t) {
     if (!isFinite(t) || t < 0) return '—';
     t = Math.floor(t);
@@ -86,7 +86,7 @@ function stringOfTime(t) {
     let out = '';
     if (h > 0) out += h + 'h';
     if (h > 0 || m > 0) out += m + 'm';
-    if (s > 0 || (h === 0 && m === 0 && t > 0)) out += s + 's';
+    if (s > 0 || out === '') out += s + 's';
     return out;
 }
 

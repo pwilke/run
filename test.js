@@ -57,7 +57,8 @@ test('paceToSpeed', () => {
 });
 
 test('stringOfTime', () => {
-    assert.equal(stringOfTime(0), "");
+    assert.equal(stringOfTime(0), "0s");
+    assert.equal(stringOfTime(0.5), "0s");
     assert.equal(stringOfTime(59.9), "59s");
     assert.equal(stringOfTime(61), "1m1s");
     assert.equal(stringOfTime(3600), "1h0m");
