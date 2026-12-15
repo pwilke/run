@@ -10,13 +10,14 @@ const I18N = {
         th: ["Distance", "Temps", "Allure", "Vitesse", "% VMA"],
         semi: "Demi-marathon",
         marathon: "Marathon",
-        distanceToCover: "Distance à couvrir :",
+        goalLegend: "Objectif",
+        distanceToCover: "Distance à couvrir (km) :",
         durationGoal: "Durée cible :",
         durationsLegend: "Durées",
         durationPaceLabel: "Allure :",
         durationLabel: "Durée :",
         runDist: (d) => `En ${d.dur} à ${d.pace}/km, je parcourrai ${d.dist} km`,
-        needPace: (d) => `Il faut courir à ${d.pace} pour couvrir ${d.dist} km en ${d.dur}`,
+        needPace: (d) => `Il faut courir à ${d.pace}/km pour couvrir ${d.dist} km en ${d.dur}`,
         invalid: "?",
         empty: "—",
         toggle: "EN",
@@ -30,71 +31,19 @@ const I18N = {
         th: ["Distance", "Time", "Pace", "Speed", "% VMA"],
         semi: "Semi-marathon",
         marathon: "Marathon",
-        distanceToCover: "Distance to cover:",
+        goalLegend: "Goal",
+        distanceToCover: "Distance to cover (km):",
         durationGoal: "Duration goal:",
         durationsLegend: "Durations",
         durationPaceLabel: "Pace:",
         durationLabel: "Duration:",
         runDist: (d) => `At ${d.pace}/km for ${d.dur}, you will run ${d.dist} km`,
-        needPace: (d) => `To cover ${d.dist} km in ${d.dur}, you need to run at ${d.pace}`,
+        needPace: (d) => `To cover ${d.dist} km in ${d.dur}, you need to run at ${d.pace}/km`,
         invalid: "?",
         empty: "—",
         toggle: "FR",
     },
 };
-
-// Parses "1h30'45", "3'25", "2h", "45", "45\"", "45s" -> [hours, minutes, seconds].
-// Returns null for unparseable input. A trailing bare number counts as minutes,
-// except when it follows an explicitly marked minute ("3'45" = 3 min 45 s).
-function parseTime(s) {
-    s = String(s).trim().toLowerCase();
-    if (!s) return null;
-    const m = s.match(
-        /^(?:(\d+)h)?(?:(\d+)['m])?(?:(\d+)["s])?(\d+)?$/
-    );
-    if (!m) return null;
-    const hours = m[1] ? +m[1] : 0;
-    let min = m[2] ? +m[2] : 0;
-    let sec = m[3] ? +m[3] : 0;
-    if (m[4]) {
-        if (m[2]) sec = +m[4];
-        else min = +m[4];
-    }
-    return [hours, min, sec];
-}
-
-function toSeconds([h, m, s]) {
-    return h * 3600 + m * 60 + s;
-}
-
-// Accepts "21.1" and the French decimal comma "21,1".
-function parseNumber(s) {
-    const n = parseFloat(String(s).trim().replace(",", "."));
-    return Number.isFinite(n) ? n : null;
-}
-
-function round(x, n) {
-    const ten = Math.pow(10, n);
-    return Math.round(x * ten) / ten;
-}
-
-function paceToSpeed(secPerKm) {
-    const kmPerSec = 3600 / secPerKm;
-    return round(kmPerSec, 2);
-}
-
-const divmod = (x, y) => [Math.floor(x / y), x % y];
-
-function stringOfTime(t) {
-    t = Math.floor(t);
-    let out = "";
-    const [totalMin, s] = divmod(t, 60);
-    const [h, m] = divmod(totalMin, 60);
-    if (h > 0) out += h + "h";
-    if (h > 0 || m > 0) out += m + "m";
-    if (s > 0 || (h === 0 && m === 0 && t > 0)) out += s + "s";
-    return out;
-}
 
 // [distance in km, label key or literal, % VMA]
 const DISTANCES = [
@@ -132,12 +81,15 @@ try {
 
 function updateDists(paceSec) {
     const t = I18N[lang];
-    let out = "<table><tr>" + t.th.map((h) => `<th>${h}</th>`).join("") + "</tr>";
+    const useVMA = paceVMA.checked;
+    const headers = useVMA ? t.th : t.th.slice(0, -1);
+    let out = "<table><tr>" + headers.map((h) => `<th>${h}</th>`).join("") + "</tr>";
     for (const [d, label, prc] of DISTANCES) {
-        const p = paceVMA.checked ? (100 / prc) * paceSec : paceSec;
+        const p = useVMA ? (100 / prc) * paceSec : paceSec;
         const name = t[label] || label;
         out += `<tr><td>${name}</td><td>${stringOfTime(d * p)}</td>` +
-            `<td>${stringOfTime(p)}/km</td><td>${paceToSpeed(p)}</td><td>${prc}%</td></tr>`;
+            `<td>${formatPace(p)}/km</td><td>${paceToSpeed(p)} km/h</td>` +
+            (useVMA ? `<td>${prc}%</td>` : "") + "</tr>";
     }
     distsEl.innerHTML = out + "</table>";
 }
@@ -149,7 +101,7 @@ function update() {
     const pace = parseTime(paceInput.value);
     const paceSec = pace ? toSeconds(pace) : 0;
     if (paceSec > 0) {
-        paceOutput.textContent = Math.round(paceSec / 60) + "'" + pace[2] + '"';
+        paceOutput.textContent = formatPace(paceSec);
         speedOutput.textContent = paceToSpeed(paceSec);
         updateDists(paceSec);
     } else {
@@ -165,7 +117,7 @@ function update() {
         const dist = round(toSeconds(dur) / toSeconds(dPace), 2);
         durationsEl.textContent = t.runDist({
             dur: stringOfTime(toSeconds(dur)),
-            pace: stringOfTime(toSeconds(dPace)),
+            pace: formatPace(toSeconds(dPace)),
             dist,
         });
     } else {
@@ -178,7 +130,7 @@ function update() {
     if (goalDur && cover > 0 && toSeconds(goalDur) > 0) {
         const paceSec = toSeconds(goalDur) / cover;
         paceForDistance.textContent = t.needPace({
-            pace: stringOfTime(paceSec),
+            pace: formatPace(paceSec),
             dist: cover,
             dur: stringOfTime(toSeconds(goalDur)),
         });
