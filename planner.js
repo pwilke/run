@@ -14,8 +14,19 @@ const dataExport = document.getElementById('dataExport');
 const dataImportBtn = document.getElementById('dataImportBtn');
 const dataImport = document.getElementById('dataImport');
 const dataMsg = document.getElementById('dataMsg');
+const objSubmit = document.getElementById('objSubmit');
+const objCancel = document.getElementById('objCancel');
+const sessionDialog = document.getElementById('sessionDialog');
+const sessionForm = document.getElementById('sessionForm');
+const sessionTitle = document.getElementById('sessionTitle');
+const sessionOriginal = document.getElementById('sessionOriginal');
+const sessionText = document.getElementById('sessionText');
+const sessionDelete = document.getElementById('sessionDelete');
+const sessionRevert = document.getElementById('sessionRevert');
 
 let planObjectiveId = null; // objective shown in the plan section
+let editingId = null;       // objective loaded in the form, if editing
+let sessionTarget = null;   // { o, iso, original } edited in the dialog
 
 function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
@@ -94,10 +105,38 @@ function renderObjectives() {
             el('div', { class: 'obj-actions' },
                 el('button', { type: 'button', onclick: () => useObjective(o) }, t.objUse), ' ',
                 el('button', { type: 'button', onclick: () => showPlan(o) }, t.objPlan), ' ',
+                el('button', { type: 'button', onclick: () => editObjective(o) }, t.objEdit), ' ',
                 el('button', { type: 'button', class: 'danger', onclick: () => deleteObjective(o) }, t.objDelete)));
     });
     objList.replaceChildren(...(items.length ? items : [el('p', { class: 'muted' }, t.objNone)]));
+    if (editingId && !data.objectives.some((x) => x.id === editingId)) editingId = null;
+    objSubmit.textContent = editingId ? t.objSave : t.objAdd;
+    objCancel.textContent = t.objCancel;
+    objCancel.hidden = !editingId;
+    objForm.classList.toggle('editing', !!editingId);
 }
+
+function editObjective(o) {
+    const f = objForm.elements;
+    f.objName.value = o.name;
+    f.objDistance.value = o.distance;
+    f.objDate.value = o.date;
+    f.objTime.value = o.time;
+    f.objUrl.value = o.url;
+    editingId = o.id;
+    objError.textContent = '';
+    renderObjectives();
+    f.objName.focus();
+}
+
+function stopEditing() {
+    editingId = null;
+    objForm.reset();
+    objError.textContent = '';
+    renderObjectives();
+}
+
+objCancel.addEventListener('click', stopEditing);
 
 function useObjective(o) {
     if (o.distance) distToCover.value = o.distance;
@@ -131,6 +170,20 @@ objForm.addEventListener('submit', (ev) => {
     }] }).objectives[0];
     if (!candidate) {
         objError.textContent = I18N[lang].objInvalid;
+        return;
+    }
+    const existing = editingId && data.objectives.find((x) => x.id === editingId);
+    if (existing) {
+        // plan edits are tied to dates: a new race date invalidates them
+        if (candidate.date !== existing.date && Object.keys(existing.edits).length) {
+            if (!confirm(I18N[lang].objDateChangeConfirm)) return;
+            existing.edits = {};
+        }
+        for (const k of ['name', 'distance', 'date', 'time', 'url']) existing[k] = candidate[k];
+        saveData();
+        planObjectiveId = existing.id;
+        stopEditing();
+        renderPlan();
         return;
     }
     const suggested = suggestedPatterns(candidate);
@@ -188,6 +241,10 @@ function renderPlan() {
         box.checked = o.days.includes(d);
         box.disabled = !pattern;
         box.addEventListener('change', () => {
+            if (!discardEdits(o)) {
+                box.checked = !box.checked;
+                return;
+            }
             o.days = box.checked ? [...o.days, d].sort((a, b) => a - b) : o.days.filter((x) => x !== d);
             saveData();
             renderPlan();
@@ -204,6 +261,7 @@ function renderPlan() {
     if (o.days.length !== nSlots) {
         out.push(el('p', { class: 'warning' }, t.planDaysNeeded(nSlots, o.days.length), ' ',
             el('button', { type: 'button', onclick: () => {
+                if (!discardEdits(o)) return;
                 o.days = [...pattern.days];
                 saveData();
                 renderPlan();
@@ -216,7 +274,8 @@ function renderPlan() {
     out.push(el('p', { class: 'mapping' }, o.days.map((d, i) =>
         t.weekdays[d] + ' : ' + pattern.slots[lang][i]).join(' · ')));
 
-    const plan = schedule(pattern, o.date, o.days);
+    const base = schedule(pattern, o.date, o.days);
+    const plan = applyEdits(base, o.edits, pattern.weeks.length);
     const now = today();
     const start = plan.sessions.length ? plan.sessions[0].day : plan.race;
     out.push(el('p', {}, t.planSummary({
@@ -227,7 +286,7 @@ function renderPlan() {
     if (!vma) out.push(el('p', { class: 'muted' }, t.planNoVma));
 
     const nextDay = [...plan.sessions.map((s) => s.day), plan.race].find((d) => d >= now);
-    const ctx = { o, pattern, plan, vma, now, nextDay };
+    const ctx = { o, pattern, base, plan, vma, now, nextDay };
     const view = data.settings.planView === 'list' ? 'list' : 'grid';
     const viewButton = (v, label) => el('button', {
         type: 'button',
@@ -241,9 +300,19 @@ function renderPlan() {
     }, label);
     out.push(el('div', { class: 'view-switch' },
         viewButton('grid', t.planGrid), ' ', viewButton('list', t.planList)));
+    out.push(el('p', { class: 'muted hint' }, view === 'grid' ? t.planClickToEdit : t.planClickToEditList));
     out.push(view === 'grid' ? planGrid(ctx) : planList(ctx));
 
-    out.push(el('p', {}, el('button', { type: 'button', onclick: () => downloadIcs(o, pattern, plan, vma) }, t.planIcs)));
+    const nEdits = Object.keys(o.edits).length;
+    out.push(el('p', { class: 'plan-actions' },
+        el('button', { type: 'button', onclick: () => downloadIcs(o, pattern, plan, vma) }, t.planIcs),
+        nEdits ? ' ' : null,
+        nEdits ? el('button', { type: 'button', class: 'danger', onclick: () => {
+            if (!confirm(t.planResetConfirm)) return;
+            o.edits = {};
+            saveData();
+            renderPlan();
+        } }, t.planResetEdits(nEdits)) : null));
     planOut.replaceChildren(...out);
 }
 
@@ -251,20 +320,25 @@ const raceLabel = (o) => I18N[lang].planRace + ' : ' + o.name + (o.time ? ' (' +
 const dayClass = (day, ctx) => (day < ctx.now ? 'past' : day === ctx.nextDay ? 'next' : '');
 
 // One row per session, grouped by week.
-function planList({ o, pattern, plan, vma, now, nextDay }) {
+function planList({ o, pattern, base, plan, vma, now, nextDay }) {
     const t = I18N[lang];
     const ctx = { now, nextDay };
     const table = el('table', { class: 'plan' });
+    // edited plan plus the pattern's sessions that were removed, by date
+    const removed = base.sessions.filter((s) => o.edits[s.iso] === '');
+    const rows = [...plan.sessions, ...removed.map((s) => Object.assign({}, s, { removed: true }))]
+        .sort((a, b) => a.day - b.day);
     let week = 0;
-    for (const s of plan.sessions) {
+    for (const s of rows) {
         if (s.week !== week) {
             week = s.week;
             table.append(el('tr', { class: 'week' }, el('th', { colspan: '2' }, t.planWeek(week))));
         }
-        table.append(el('tr', { class: dayClass(s.day, ctx) },
+        const cls = [dayClass(s.day, ctx), s.edited ? 'edited' : '', s.removed ? 'removed' : ''].join(' ').trim();
+        table.append(editable(el('tr', { class: cls },
             el('td', { class: 'date' }, shortDate(s.day)),
-            el('td', {}, annotateZones(s.text, vma, ZONES, formatPace), ' ',
-                el('span', { class: 'slot' }, pattern.slots[lang][s.slot]))));
+            el('td', {}, s.removed ? s.text : annotateZones(s.text, vma, ZONES, formatPace), ' ',
+                el('span', { class: 'slot' }, slotLabel(pattern, s)))), o, s.day, base));
     }
     table.append(el('tr', { class: 'race' + (plan.race === nextDay ? ' next' : '') },
         el('td', { class: 'date' }, shortDate(plan.race)),
@@ -273,7 +347,7 @@ function planList({ o, pattern, plan, vma, now, nextDay }) {
 }
 
 // One row per week, one column per training day (and race day).
-function planGrid({ o, pattern, plan, vma, now, nextDay }) {
+function planGrid({ o, pattern, base, plan, vma, now, nextDay }) {
     const t = I18N[lang];
     const ctx = { now, nextDay };
     const raceWd = weekdayOf(plan.race);
@@ -297,10 +371,16 @@ function planGrid({ o, pattern, plan, vma, now, nextDay }) {
             if (day === plan.race) {
                 return el('td', { class: 'race' + (day === nextDay ? ' next' : '') }, dnum, raceLabel(o));
             }
+            if (day > plan.race) return el('td', { class: 'rest after' });
             const s = byDay.get(day);
-            if (!s) return el('td', { class: 'rest' + (day > plan.race ? ' after' : '') });
-            return el('td', { class: dayClass(day, ctx) }, dnum,
-                annotateZones(s.text, vma, ZONES, formatPace));
+            if (!s) {
+                const removed = o.edits[dayToIso(day)] === '';
+                return editable(el('td', { class: 'rest' + (removed ? ' removed' : '') }, dnum,
+                    removed ? el('span', { class: 'slot' }, t.planRemoved) : null), o, day, base);
+            }
+            const cls = [dayClass(day, ctx), s.edited ? 'edited' : ''].join(' ').trim();
+            return editable(el('td', { class: cls }, dnum,
+                annotateZones(s.text, vma, ZONES, formatPace)), o, day, base);
         });
         rows.push(el('tr', {},
             el('th', { class: 'wk' }, t.planWeekShort(w),
@@ -310,13 +390,94 @@ function planGrid({ o, pattern, plan, vma, now, nextDay }) {
     return el('div', { class: 'grid-wrap' }, el('table', { class: 'plan-grid' }, el('thead', {}, head), el('tbody', {}, ...rows)));
 }
 
+function slotLabel(pattern, s) {
+    const t = I18N[lang];
+    if (s.removed) return t.planRemoved;
+    const label = s.slot >= 0 ? pattern.slots[lang][s.slot] : t.planAdded;
+    return s.edited && s.slot >= 0 ? label + ' · ' + t.planEdited : label;
+}
+
+// Makes a cell or row open the session editor (click, Enter or Space).
+function editable(node, o, day, base) {
+    node.classList.add('editable');
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    const open = () => openSession(o, day, base);
+    node.addEventListener('click', open);
+    node.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            open();
+        }
+    });
+    return node;
+}
+
+function openSession(o, day, base) {
+    const t = I18N[lang];
+    const iso = dayToIso(day);
+    const orig = base.sessions.find((s) => s.day === day);
+    const original = orig ? orig.text : null;
+    const edited = Object.hasOwn(o.edits, iso);
+    const current = edited ? o.edits[iso] : original;
+    sessionTarget = { o, iso, original };
+    sessionTitle.textContent = t.planEditTitle(longDate(day));
+    sessionOriginal.textContent = edited && original !== null ? t.planEditOriginal(original) : '';
+    sessionText.value = current || '';
+    sessionDelete.hidden = !current;
+    sessionRevert.hidden = !edited;
+    sessionDialog.showModal();
+    sessionText.focus();
+}
+
+// Handled on submit, which carries the clicked button synchronously
+// (the dialog's close event comes later, possibly after a new open).
+sessionForm.addEventListener('submit', (ev) => {
+    const target = sessionTarget;
+    sessionTarget = null;
+    const action = ev.submitter ? ev.submitter.value : '';
+    if (!target) return;
+    const { o, iso, original } = target;
+    const text = sessionText.value.trim().slice(0, 300);
+    if (action === 'save') {
+        if (text === (original || '')) delete o.edits[iso];
+        else if (text || original !== null) o.edits[iso] = text;
+        else delete o.edits[iso];
+    } else if (action === 'delete') {
+        if (original !== null) o.edits[iso] = '';
+        else delete o.edits[iso];
+    } else if (action === 'revert') {
+        delete o.edits[iso];
+    } else {
+        return;
+    }
+    saveData();
+    renderPlan();
+});
+
+sessionDialog.addEventListener('cancel', () => {
+    sessionTarget = null;
+});
+
 planObjective.addEventListener('change', () => {
     planObjectiveId = planObjective.value;
     renderPlan();
 });
 
+// Edits are tied to dates, so changing pattern or days drops them.
+function discardEdits(o) {
+    if (!Object.keys(o.edits).length) return true;
+    if (!confirm(I18N[lang].planEditsDiscardConfirm)) return false;
+    o.edits = {};
+    return true;
+}
+
 planPattern.addEventListener('change', () => {
     const o = currentPlanObjective();
+    if (!discardEdits(o)) {
+        planPattern.value = o.pattern;
+        return;
+    }
     const pattern = findPattern(planPattern.value);
     o.pattern = pattern ? pattern.id : '';
     o.days = pattern ? [...pattern.days] : [];
@@ -343,7 +504,7 @@ function downloadIcs(o, pattern, plan, vma) {
     const events = plan.sessions.map((s) => ({
         iso: s.iso,
         summary: annotateZones(s.text, vma, ZONES, formatPace),
-        description: pattern.slots[lang][s.slot] + ' — ' + pattern.name[lang],
+        description: (s.slot >= 0 ? pattern.slots[lang][s.slot] : t.planAdded) + ' — ' + pattern.name[lang],
     }));
     events.push({
         iso: o.date,

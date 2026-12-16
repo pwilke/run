@@ -68,6 +68,21 @@
              color: gray;
              font-size: smaller;
          }
+         .editable {
+             cursor: pointer;
+         }
+         .edited {
+             font-style: italic;
+         }
+         .removed {
+             color: gray;
+             text-decoration: line-through;
+         }
+         #sessionText {
+             display: block;
+             width: 100%;
+             box-sizing: border-box;
+         }
         </style>
     </head>
     <body>
@@ -129,7 +144,8 @@
                     <input type="text" id="objTime" placeholder="1h30, 3:15:00"/></div>
                 <div class="row"><label for="objUrl" data-i18n="objUrl">Site de la course :</label>
                     <input type="url" id="objUrl" placeholder="https://"/></div>
-                <div class="row"><button type="submit" data-i18n="objAdd">Ajouter</button>
+                <div class="row"><button type="submit" id="objSubmit">Ajouter</button>
+                    <button type="button" id="objCancel" hidden>Annuler</button>
                     <span id="objError" class="warning"></span></div>
             </form>
             </div>
@@ -152,6 +168,20 @@
                 <input type="file" id="dataImport" accept="application/json,.json" hidden/>
                 <span id="dataMsg"></span></div>
         </fieldset>
+        <dialog id="sessionDialog">
+            <form method="dialog" id="sessionForm">
+                <h3 id="sessionTitle"></h3>
+                <p id="sessionOriginal" class="muted"></p>
+                <textarea id="sessionText" rows="3" maxlength="300"></textarea>
+                <p class="muted" data-i18n="planEditHelp"></p>
+                <div class="dialog-actions">
+                    <button value="save" data-i18n="planEditSave">Enregistrer</button>
+                    <button value="delete" id="sessionDelete" class="danger" data-i18n="planEditDelete">Supprimer la séance</button>
+                    <button value="revert" id="sessionRevert" data-i18n="planEditRevert">Revenir au modèle</button>
+                    <button value="cancel" data-i18n="planEditCancel">Annuler</button>
+                </div>
+            </form>
+        </dialog>
         <script src="time.js"></script>
         <script src="patterns.js"></script>
         <script src="plan.js"></script>

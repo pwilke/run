@@ -447,6 +447,63 @@ html.sport table.plan-grid .dnum {
 }
 html.sport table.plan-grid td.race .dnum { color: rgba(255, 255, 255, 0.7); }
 
+/* Editing */
+html.sport .hint { font-size: 0.85rem; margin: 0 0 0.5rem; }
+html.sport #objForm.editing { box-shadow: inset 3px 0 0 var(--track); }
+html.sport #objCancel { background: transparent !important; color: var(--muted) !important; }
+html.sport .editable { cursor: pointer; }
+html.sport table.plan-grid td.editable:hover,
+html.sport table.plan-grid td.editable:focus-visible {
+    outline: 2px solid var(--navy);
+    outline-offset: -2px;
+}
+html.sport table.plan tr.editable:hover td,
+html.sport table.plan tr.editable:focus-visible td { background-color: #f1f4f9; }
+html.sport table.plan-grid td.rest.editable:hover::after {
+    content: "+";
+    display: block;
+    text-align: center;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 700;
+}
+html.sport .edited { font-style: normal; }
+html.sport table.plan-grid td.edited { box-shadow: inset 3px 0 0 #7a5af8; }
+html.sport table.plan-grid td.next.edited { box-shadow: inset 4px 0 0 #7a5af8, inset 0 0 0 2px var(--track); }
+html.sport table.plan tr.edited td.date { box-shadow: inset 4px 0 0 #7a5af8; }
+html.sport .removed { text-decoration: line-through; color: var(--muted); }
+html.sport table.plan-grid td.removed { text-decoration: none; }
+html.sport .plan-actions button { margin-right: 0.4rem; }
+
+html.sport dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    padding: 1.25rem 1.4rem;
+    border: 0;
+    border-radius: 14px;
+    border-top: 4px solid var(--track);
+    box-shadow: 0 20px 50px rgba(27, 42, 65, 0.35);
+    font-family: inherit;
+    color: var(--ink);
+}
+html.sport dialog::backdrop { background: rgba(27, 42, 65, 0.45); }
+html.sport dialog h3 { margin: 0 0 0.4rem; color: var(--navy); font-size: 1.1rem; }
+html.sport #sessionText {
+    padding: 0.6rem 0.7rem;
+    font: inherit;
+    font-size: 0.95rem;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    resize: vertical;
+}
+html.sport #sessionText:focus {
+    outline: none;
+    border-color: var(--track);
+    box-shadow: 0 0 0 3px rgba(228, 87, 46, 0.2);
+}
+html.sport .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+html.sport .dialog-actions button[value="save"] { background: var(--track) !important; }
+html.sport .dialog-actions button[value="cancel"] { margin-left: auto; background: transparent !important; color: var(--muted) !important; }
+
 @media (max-width: 720px) {
     html.sport body {
         grid-template-columns: 1fr;

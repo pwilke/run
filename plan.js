@@ -57,6 +57,32 @@ function schedule(pattern, raceIso, days) {
     return { sessions, dropped, race };
 }
 
+// Applies per-date edits to a scheduled plan. edits[iso] replaces the
+// session of that day ('' removes it), or adds one on a free day within
+// the plan's weeks. Edited sessions keep the pattern's text in .original.
+function applyEdits(plan, edits, nWeeks) {
+    const keys = edits ? Object.keys(edits) : [];
+    if (!keys.length) return plan;
+    const first = plan.race - weekdayOf(plan.race) - (nWeeks - 1) * 7;
+    const sessions = [];
+    const scheduled = new Set();
+    for (const s of plan.sessions) {
+        scheduled.add(s.day);
+        if (!Object.hasOwn(edits, s.iso)) sessions.push(s);
+        else if (edits[s.iso]) sessions.push(Object.assign({}, s, { text: edits[s.iso], edited: true, original: s.text }));
+    }
+    for (const iso of keys) {
+        const day = isoToDay(iso);
+        if (!edits[iso] || day === null || scheduled.has(day) || day < first || day >= plan.race) continue;
+        sessions.push({
+            day, iso, week: Math.floor((day - first) / 7) + 1, slot: -1,
+            text: edits[iso], edited: true, original: null,
+        });
+    }
+    sessions.sort((a, b) => a.day - b.day);
+    return Object.assign({}, plan, { sessions });
+}
+
 // Appends the pace of each zone (EF, AS42, ...) to its first mention in a
 // session, computed from the pace at VMA: "6x3' AS10" -> "6x3' AS10 (3'48")".
 function annotateZones(text, vmaPace, zones, formatPace) {
@@ -157,6 +183,12 @@ function sanitizeData(raw) {
         const days = Array.isArray(o.days)
             ? [...new Set(o.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
             : [];
+        const edits = {};
+        if (o.edits && typeof o.edits === 'object' && !Array.isArray(o.edits)) {
+            for (const [k, v] of Object.entries(o.edits).slice(0, 500)) {
+                if (isoToDay(k) !== null && typeof v === 'string') edits[k] = v.slice(0, 300);
+            }
+        }
         objectives.push({
             id: str(o.id, 40) || Math.random().toString(36).slice(2, 10),
             name,
@@ -166,6 +198,7 @@ function sanitizeData(raw) {
             url: safeUrl(o.url),
             pattern: str(o.pattern, 60),
             days,
+            edits,
         });
     }
     const out = { settings, objectives };
@@ -176,7 +209,7 @@ function sanitizeData(raw) {
 
 if (typeof module !== 'undefined') {
     module.exports = {
-        isoToDay, dayToIso, weekdayOf, schedule, annotateZones,
+        isoToDay, dayToIso, weekdayOf, schedule, applyEdits, annotateZones,
         toICS, safeUrl, sanitizeData,
     };
 }

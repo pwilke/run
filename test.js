@@ -148,3 +148,31 @@ test('safeUrl and sanitizeData reject unsafe or foreign input', () => {
     assert.equal(d.objectives[0].url, '');
     assert.deepEqual(d.objectives[0].days, [0, 6]);
 });
+
+test('applyEdits: replace, remove, add, ignore out of range', () => {
+    const { applyEdits } = require('./plan.js');
+    const p = PATTERNS.find((x) => x.id === 'half-8w-4');
+    const base = schedule(p, '2027-03-07', p.days);
+    const plan = applyEdits(base, {
+        '2027-01-11': '1h EF vallonné',   // replaces week 1 Monday
+        '2027-01-13': '',                 // removes week 1 Wednesday
+        '2027-01-12': '30\' EF',          // adds on a free Tuesday
+        '2027-03-07': 'race day',         // race day: ignored
+        '2026-12-01': 'too early',        // before the plan: ignored
+    }, p.weeks.length);
+    assert.equal(plan.sessions.length, base.sessions.length);
+    const at = (iso) => plan.sessions.find((s) => s.iso === iso);
+    assert.equal(at('2027-01-11').text, '1h EF vallonné');
+    assert.equal(at('2027-01-11').original, "55' EF");
+    assert.equal(at('2027-01-13'), undefined);
+    assert.equal(at('2027-01-12').slot, -1);
+    assert.equal(at('2027-01-12').week, 1);
+    assert.equal(at('2026-12-01'), undefined);
+    assert.equal(applyEdits(base, {}, p.weeks.length), base);
+});
+
+test('sanitizeData keeps only dated edits', () => {
+    const d = sanitizeData({ objectives: [{ name: 'X', date: '2027-03-07',
+        edits: { '2027-01-11': 'ok', 'nope': 'x', '2027-01-12': 3 } }] });
+    assert.deepEqual(d.objectives[0].edits, { '2027-01-11': 'ok' });
+});
