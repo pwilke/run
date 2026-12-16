@@ -3,7 +3,8 @@
 const I18N = {
     fr: {
         title: "Calculateur de course",
-        toggle: "EN",
+        toggle: "English",
+        flag: "flag-gb.svg",
         paceLegend: "Allure",
         vma: "VMA",
         paceLabel: "Allure :",
@@ -31,7 +32,8 @@ const I18N = {
     },
     en: {
         title: "Run calculator",
-        toggle: "FR",
+        toggle: "Français",
+        flag: "flag-fr.svg",
         paceLegend: "Pace",
         vma: "VMA",
         paceLabel: "Pace:",
@@ -71,6 +73,7 @@ const distToCover = document.getElementById('distanceToCover');
 const durationGoal = document.getElementById('durationGoal');
 const paceForDistance = document.getElementById('paceForDistance');
 const langToggle = document.getElementById('langToggle');
+const langFlag = document.getElementById('langFlag');
 
 const DISTANCES = [
     // [km, label (i18n key or literal), %VMA held over that distance]
@@ -186,7 +189,9 @@ function applyLang() {
     for (const el of document.querySelectorAll('[data-i18n]')) {
         el.textContent = t[el.dataset.i18n];
     }
-    langToggle.textContent = t.toggle;
+    langFlag.src = t.flag;
+    langFlag.alt = t.toggle;
+    langToggle.title = t.toggle;
     update();
 }
 

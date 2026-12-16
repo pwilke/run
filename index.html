@@ -14,11 +14,19 @@
          #langToggle {
              float: right;
              cursor: pointer;
+             border: none;
+             background: none;
+             padding: 0;
+         }
+         #langToggle img {
+             display: block;
+             height: 1.5em;
+             outline: 1px solid #ccc;
          }
         </style>
     </head>
     <body>
-        <button id="langToggle" type="button">EN</button>
+        <button id="langToggle" type="button" title="English"><img id="langFlag" src="flag-gb.svg" alt="English"></button>
         <fieldset>
             <legend data-i18n="paceLegend">Allure</legend>
             <label><input type="checkbox" id="vma" checked/> <span data-i18n="vma">VMA</span></label><br>
