@@ -4,14 +4,17 @@
         <title>Calculateur de course</title>
         <meta charset="utf-8"/>
         <script>
-         // Apply the saved style before the first paint. Only the sport
-         // style is laid out for phones, so only it sets a viewport.
+         // Apply the style before the first paint: sport unless the plain
+         // one was chosen. Only the sport style is laid out for phones, so
+         // only it sets a viewport.
+         var sport = true;
          try {
-             if (localStorage.getItem('run-style') === 'sport') {
-                 document.documentElement.classList.add('sport');
-                 document.write('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
-             }
+             sport = localStorage.getItem('run-style') !== 'raw';
          } catch (e) {}
+         if (sport) {
+             document.documentElement.classList.add('sport');
+             document.write('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+         }
         </script>
         <link rel="stylesheet" href="sport.css"/>
         <style>
@@ -48,7 +51,7 @@
     </head>
     <body>
         <div id="toolbar">
-            <button id="styleToggle" type="button">Style sport</button>
+            <button id="styleToggle" type="button">Style brut</button>
             <button id="langToggle" type="button" title="English"><img id="langFlag" src="flag-gb.svg" alt="English"></button>
         </div>
         <h1 class="sport-only" data-i18n="title">Calculateur de course</h1>
