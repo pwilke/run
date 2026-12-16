@@ -5,6 +5,10 @@ const I18N = {
         title: "Calculateur de course",
         toggle: "English",
         flag: "flag-gb.svg",
+        styleToSport: "Style sport",
+        styleToRaw: "Style brut",
+        paceStat: "Allure",
+        speedStat: "Vitesse",
         paceLegend: "Allure",
         vma: "VMA",
         paceLabel: "Allure :",
@@ -34,6 +38,10 @@ const I18N = {
         title: "Run calculator",
         toggle: "Français",
         flag: "flag-fr.svg",
+        styleToSport: "Sport style",
+        styleToRaw: "Plain style",
+        paceStat: "Pace",
+        speedStat: "Speed",
         paceLegend: "Pace",
         vma: "VMA",
         paceLabel: "Pace:",
@@ -74,6 +82,7 @@ const durationGoal = document.getElementById('durationGoal');
 const paceForDistance = document.getElementById('paceForDistance');
 const langToggle = document.getElementById('langToggle');
 const langFlag = document.getElementById('langFlag');
+const styleToggle = document.getElementById('styleToggle');
 
 const DISTANCES = [
     // [km, label (i18n key or literal), %VMA held over that distance]
@@ -124,7 +133,12 @@ function updateDists(pace) {
         row.appendChild(cell('td', stringOfTime(d * p)));
         row.appendChild(cell('td', formatPace(p) + '/km'));
         row.appendChild(cell('td', speedText(p)));
-        if (useVMA) row.appendChild(cell('td', prc + ' %'));
+        if (useVMA) {
+            const c = cell('td', prc + ' %');
+            c.className = 'vma';
+            c.style.setProperty('--p', prc);
+            row.appendChild(c);
+        }
     }
     dists.replaceChildren(table);
 }
@@ -192,8 +206,29 @@ function applyLang() {
     langFlag.src = t.flag;
     langFlag.alt = t.toggle;
     langToggle.title = t.toggle;
+    applyStyleLabel();
     update();
 }
+
+function isSport() {
+    return document.documentElement.classList.contains('sport');
+}
+
+function applyStyleLabel() {
+    const t = I18N[lang];
+    styleToggle.textContent = isSport() ? t.styleToRaw : t.styleToSport;
+}
+
+styleToggle.addEventListener('click', () => {
+    const sport = !isSport();
+    document.documentElement.classList.toggle('sport', sport);
+    try {
+        localStorage.setItem('run-style', sport ? 'sport' : 'raw');
+    } catch (e) {
+        // storage unavailable; the switch still works for this page load
+    }
+    applyStyleLabel();
+});
 
 langToggle.addEventListener('click', () => {
     lang = lang === 'fr' ? 'en' : 'fr';

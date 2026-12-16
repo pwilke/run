@@ -3,6 +3,17 @@
     <head>
         <title>Calculateur de course</title>
         <meta charset="utf-8"/>
+        <script>
+         // Apply the saved style before the first paint. Only the sport
+         // style is laid out for phones, so only it sets a viewport.
+         try {
+             if (localStorage.getItem('run-style') === 'sport') {
+                 document.documentElement.classList.add('sport');
+                 document.write('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+             }
+         } catch (e) {}
+        </script>
+        <link rel="stylesheet" href="sport.css"/>
         <style>
          table,tr,td,th {
              border: 1px solid black;
@@ -11,9 +22,16 @@
          td {
              padding:0.3em;
          }
-         #langToggle {
+         #toolbar {
              float: right;
+             display: flex;
+             align-items: center;
+             gap: 0.4em;
+         }
+         #styleToggle, #langToggle {
              cursor: pointer;
+         }
+         #langToggle {
              border: none;
              background: none;
              padding: 0;
@@ -23,37 +41,48 @@
              height: 1.5em;
              outline: 1px solid #ccc;
          }
+         .sport-only {
+             display: none;
+         }
         </style>
     </head>
     <body>
-        <button id="langToggle" type="button" title="English"><img id="langFlag" src="flag-gb.svg" alt="English"></button>
-        <fieldset>
+        <div id="toolbar">
+            <button id="styleToggle" type="button">Style sport</button>
+            <button id="langToggle" type="button" title="English"><img id="langFlag" src="flag-gb.svg" alt="English"></button>
+        </div>
+        <h1 class="sport-only" data-i18n="title">Calculateur de course</h1>
+        <fieldset id="fs-pace">
             <legend data-i18n="paceLegend">Allure</legend>
-            <label><input type="checkbox" id="vma" checked/> <span data-i18n="vma">VMA</span></label><br>
-            <label for="pace" data-i18n="paceLabel">Allure :</label>
-            <input type="text" id="pace" value="3'25" placeholder="3'25, 3m25s, 3:25"/><br>
-            <span data-i18n="paceEq">Allure =</span> <span id="pace-out"></span> /km<br>
-            <span data-i18n="speedEq">Vitesse =</span> <span id="speed-out"></span> km/h<br>
+            <div class="row"><label><input type="checkbox" id="vma" checked/> <span data-i18n="vma">VMA</span></label></div>
+            <div class="row"><label for="pace" data-i18n="paceLabel">Allure :</label>
+                <input type="text" id="pace" value="3'25" placeholder="3'25, 3m25s, 3:25"/></div>
+            <div class="stats">
+                <div class="row stat"><span class="raw-only" data-i18n="paceEq">Allure =</span><span class="sport-only" data-i18n="paceStat">Allure</span>
+                    <span class="value"><span id="pace-out"></span> /km</span></div>
+                <div class="row stat"><span class="raw-only" data-i18n="speedEq">Vitesse =</span><span class="sport-only" data-i18n="speedStat">Vitesse</span>
+                    <span class="value"><span id="speed-out"></span> km/h</span></div>
+            </div>
         </fieldset>
-        <fieldset>
+        <fieldset id="fs-dists">
             <legend data-i18n="distancesLegend">Distances</legend>
             <div id="dists"></div>
         </fieldset>
-        <fieldset>
+        <fieldset id="fs-goal">
             <legend data-i18n="goalLegend">Objectif</legend>
-            <label for="distanceToCover" data-i18n="distanceToCover">Distance à parcourir (km) :</label>
-            <input type="text" id="distanceToCover" value="21,1" inputmode="decimal"/><br>
-            <label for="durationGoal" data-i18n="durationGoal">Objectif de temps :</label>
-            <input type="text" id="durationGoal" value="1h30" placeholder="1h30, 1:30:00"/><br>
-            <div id="paceForDistance"></div>
+            <div class="row"><label for="distanceToCover" data-i18n="distanceToCover">Distance à parcourir (km) :</label>
+                <input type="text" id="distanceToCover" value="21,1" inputmode="decimal"/></div>
+            <div class="row"><label for="durationGoal" data-i18n="durationGoal">Objectif de temps :</label>
+                <input type="text" id="durationGoal" value="1h30" placeholder="1h30, 1:30:00"/></div>
+            <div id="paceForDistance" class="result"></div>
         </fieldset>
-        <fieldset>
+        <fieldset id="fs-durs">
             <legend data-i18n="durationsLegend">Durées</legend>
-            <label for="durationPace" data-i18n="durationPaceLabel">Allure :</label>
-            <input type="text" id="durationPace" value="5'00" placeholder="5'00"/><br>
-            <label for="duration" data-i18n="durationLabel">Durée :</label>
-            <input type="text" id="duration" value="45m" placeholder="45m, 1h10"/><br>
-            <div id="durations"></div>
+            <div class="row"><label for="durationPace" data-i18n="durationPaceLabel">Allure :</label>
+                <input type="text" id="durationPace" value="5'00" placeholder="5'00"/></div>
+            <div class="row"><label for="duration" data-i18n="durationLabel">Durée :</label>
+                <input type="text" id="duration" value="45m" placeholder="45m, 1h10"/></div>
+            <div id="durations" class="result"></div>
         </fieldset>
         <script src="time.js"></script>
         <script src="run.js"></script>

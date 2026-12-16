@@ -1,0 +1,252 @@
+/* Sport style. Everything is scoped to html.sport, so the plain style is
+   untouched when the class is absent. */
+
+html.sport {
+    --track: #e4572e;      /* tartan */
+    --track-dark: #c2441f;
+    --navy: #1b2a41;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #eef0f3;
+    --card: #fff;
+    background: var(--bg);
+}
+
+html.sport body {
+    position: relative;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 1.25rem;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    line-height: 1.4;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+        "head head"
+        "pace goal"
+        "pace durs"
+        "dists dists";
+    gap: 1.1rem;
+    align-items: start;
+}
+
+html.sport .sport-only { display: revert; }
+html.sport .raw-only { display: none; }
+
+/* Header: navy band with running-track lanes along the bottom. */
+html.sport h1 {
+    grid-area: head;
+    position: relative;
+    overflow: hidden;
+    margin: 0;
+    padding: 1.3rem 1.5rem 2rem;
+    border-radius: 14px;
+    background: linear-gradient(120deg, var(--navy) 0%, #2a3f63 100%);
+    color: #fff;
+    font-size: 1.7rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+}
+html.sport h1::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 14px;
+    background: repeating-linear-gradient(180deg,
+        var(--track) 0 4px, rgba(255, 255, 255, 0.85) 4px 5px);
+}
+
+html.sport #toolbar {
+    position: absolute;
+    top: 2.45rem;
+    right: 2.6rem;
+    z-index: 1;
+    gap: 0.6rem;
+}
+html.sport #styleToggle {
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    padding: 0.3rem 0.85rem;
+}
+html.sport #styleToggle:hover { background: rgba(255, 255, 255, 0.22); }
+html.sport #langToggle img {
+    height: 1.3rem;
+    outline: none;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/* Cards */
+html.sport fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 0;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(27, 42, 65, 0.08);
+}
+html.sport #fs-pace { grid-area: pace; align-self: stretch; border-top: 4px solid var(--track); }
+html.sport #fs-goal { grid-area: goal; }
+html.sport #fs-durs { grid-area: durs; }
+html.sport #fs-dists { grid-area: dists; }
+
+html.sport legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--track);
+}
+html.sport legend + * { clear: both; }
+
+/* Form rows */
+html.sport .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    margin: 0.55rem 0;
+}
+html.sport .row > label:first-child:not(:has(input)) {
+    flex: 1 1 10rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+html.sport input[type="text"] {
+    width: 7.5rem;
+    padding: 0.45rem 0.7rem;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+    background: #f9fafb;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+html.sport input[type="text"]:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--track);
+    box-shadow: 0 0 0 3px rgba(228, 87, 46, 0.2);
+}
+html.sport input[type="checkbox"] {
+    accent-color: var(--track);
+    width: 1.05rem;
+    height: 1.05rem;
+    vertical-align: -0.15rem;
+}
+
+/* Pace and speed as big stat tiles */
+html.sport .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+html.sport .stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    background: var(--bg);
+}
+html.sport .stat > span:not(.value) {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+html.sport .stat .value {
+    font-size: 1rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+html.sport .stat .value span {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+/* Computed sentences */
+html.sport .result {
+    margin-top: 0.9rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--track);
+    border-radius: 8px;
+    background: #fff3ee;
+    color: var(--navy);
+    font-weight: 600;
+}
+
+/* Distances table */
+html.sport #dists { overflow-x: auto; }
+html.sport #dists table {
+    width: 100%;
+    border: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+html.sport #dists th,
+html.sport #dists td {
+    border: 0;
+    padding: 0.55rem 0.75rem;
+    text-align: right;
+    white-space: nowrap;
+}
+html.sport #dists th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid var(--line);
+}
+html.sport #dists td { border-bottom: 1px solid #f1f2f4; }
+html.sport #dists tr:nth-child(even) td { background-color: #f9fafb; }
+html.sport #dists th:first-child,
+html.sport #dists td:first-child { text-align: left; }
+html.sport #dists td:first-child { font-weight: 700; color: var(--navy); }
+html.sport #dists td:nth-child(2) { font-weight: 700; }
+html.sport #dists td.vma {
+    width: 7rem;
+    background-image: linear-gradient(90deg,
+        rgba(228, 87, 46, 0.25) calc(var(--p) * 1%), transparent 0);
+    background-size: 100% 5px;
+    background-repeat: no-repeat;
+    background-position: left bottom;
+}
+
+@media (max-width: 720px) {
+    html.sport body {
+        grid-template-columns: 1fr;
+        grid-template-areas: "head" "pace" "dists" "goal" "durs";
+        padding: 0.75rem;
+        gap: 0.8rem;
+    }
+    html.sport h1 { font-size: 1.3rem; padding: 3rem 1rem 1.8rem; }
+    html.sport #toolbar { position: static; justify-content: flex-end; grid-row: 1; grid-column: 1; align-self: start; margin: 0.6rem 0.75rem 0 0; }
+    html.sport #dists th,
+    html.sport #dists td { padding: 0.5rem 0.45rem; }
+}
