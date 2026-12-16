@@ -73,3 +73,78 @@ test('formatPace', () => {
     assert.equal(formatPace(200), "3'20\"");
     assert.equal(formatPace(NaN), "—");
 });
+
+const { isoToDay, dayToIso, weekdayOf, schedule, annotateZones, toICS, safeUrl, sanitizeData } = require('./plan.js');
+const { ZONES, PATTERNS } = require('./patterns.js');
+
+test('dates: ISO round trip and weekdays', () => {
+    assert.equal(dayToIso(isoToDay('2026-04-26')), '2026-04-26');
+    assert.equal(weekdayOf(isoToDay('2026-04-26')), 6); // Sunday
+    assert.equal(weekdayOf(isoToDay('2026-02-02')), 0); // Monday
+    assert.equal(isoToDay('2026-02-30'), null);
+    assert.equal(isoToDay('26/04/2026'), null);
+});
+
+test('schedule: reproduces the Nantes 2026 plan dates', () => {
+    const p = PATTERNS.find((x) => x.id === 'marathon-12w-5');
+    const plan = schedule(p, '2026-04-26', p.days);
+    assert.equal(plan.sessions[0].iso, '2026-02-02');
+    assert.equal(plan.sessions[0].text, "45' EF");
+    assert.equal(plan.sessions.at(-1).iso, '2026-04-24');
+    assert.equal(plan.sessions.length, 58);
+    assert.equal(plan.dropped, 0);
+});
+
+test('schedule: other days, and sessions on or after race day are dropped', () => {
+    const p = PATTERNS.find((x) => x.id === 'half-8w-4');
+    // race on a Saturday, sessions on Tue/Thu/Sat/Sun
+    const plan = schedule(p, '2026-10-03', [1, 3, 5, 6]);
+    assert.equal(plan.sessions.at(-1).iso, '2026-10-01');
+    assert.equal(plan.dropped, 1);
+    assert.ok(plan.sessions.every((s) => s.day < plan.race));
+});
+
+test('patterns: well formed', () => {
+    const ids = new Set();
+    for (const p of PATTERNS) {
+        assert.ok(!ids.has(p.id), p.id);
+        ids.add(p.id);
+        assert.equal(p.slots.fr.length, p.days.length, p.id);
+        assert.equal(p.slots.en.length, p.days.length, p.id);
+        for (const w of p.weeks) assert.equal(w.length, p.days.length, p.id);
+        assert.deepEqual([...p.days].sort((a, b) => a - b), p.days, p.id);
+    }
+});
+
+test('annotateZones: pace once per zone, from VMA', () => {
+    const { formatPace } = require('./time.js');
+    assert.equal(annotateZones("20' EF + 6x3' AS10 r=2' EF", 216, ZONES, formatPace),
+        "20' EF (5'08\") + 6x3' AS10 (4'00\") r=2' EF");
+    assert.equal(annotateZones("40' EF", null, ZONES, formatPace), "40' EF");
+});
+
+test('toICS: all-day events, escaped and folded', () => {
+    const ics = toICS([{ iso: '2026-04-26', summary: 'Marathon, Nantes; ' + 'x'.repeat(100) }], '20261216T100000Z');
+    assert.match(ics, /DTSTART;VALUE=DATE:20260426\r\n/);
+    assert.match(ics, /DTEND;VALUE=DATE:20260427\r\n/);
+    assert.ok(ics.includes('SUMMARY:Marathon\\, Nantes\\; x'));
+    assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+});
+
+test('safeUrl and sanitizeData reject unsafe or foreign input', () => {
+    assert.equal(safeUrl('javascript:alert(1)'), '');
+    assert.equal(safeUrl('https://example.org/race'), 'https://example.org/race');
+    assert.throws(() => sanitizeData([]));
+    const d = sanitizeData({
+        settings: { pace: "3'25", vma: true, evil: 'x' },
+        objectives: [
+            { name: 'Semi', date: '2026-10-04', url: 'javascript:alert(1)', days: [6, 0, 9, 0] },
+            { name: '', date: '2026-10-04' },
+            { name: 'No date' },
+        ],
+    });
+    assert.deepEqual(d.settings, { pace: "3'25", vma: true });
+    assert.equal(d.objectives.length, 1);
+    assert.equal(d.objectives[0].url, '');
+    assert.deepEqual(d.objectives[0].days, [0, 6]);
+});

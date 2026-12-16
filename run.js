@@ -33,6 +33,44 @@ const I18N = {
         goalInvalid: "Saisissez une distance et un objectif de temps valides.",
         durationsSentence: (d) => `En ${d.dur} à ${d.pace}/km, je parcourrai ${d.dist} km`,
         goalSentence: (d) => `Il faut courir à ${d.pace}/km (${d.speed}) pour couvrir ${d.dist} km en ${d.dur}`,
+        objectivesLegend: "Mes objectifs",
+        objName: "Course :",
+        objDistance: "Distance (km) :",
+        objDate: "Date :",
+        objTime: "Objectif de temps :",
+        objUrl: "Site de la course :",
+        objAdd: "Ajouter",
+        objNone: "Aucun objectif pour l'instant.",
+        objInvalid: "Saisissez au moins un nom et une date.",
+        objUse: "Calculer",
+        objPlan: "Plan",
+        objDelete: "Supprimer",
+        objDeleteConfirm: (name) => `Supprimer l'objectif « ${name} » ?`,
+        daysLeft: (n) => (n > 0 ? `J-${n}` : n === 0 ? "aujourd'hui" : 'passé'),
+        planLegend: "Plan d'entraînement",
+        planObjective: "Objectif :",
+        planPattern: "Modèle :",
+        planChoose: "— choisir —",
+        planSuggested: "conseillé",
+        planDays: "Jours d'entraînement :",
+        planDaysNeeded: (n, m) => `Ce modèle a ${n} séances par semaine : cochez ${n} jours (${m} cochés).`,
+        planProposal: "Jours proposés par le modèle",
+        planNoObjective: "Ajoutez d'abord un objectif.",
+        planSummary: (d) => `${d.weeks} semaines, du ${d.start} au ${d.race}.`,
+        planStartedPast: "Attention : ce plan aurait dû commencer avant aujourd'hui.",
+        planNoVma: "Cochez VMA et saisissez votre allure VMA pour voir l'allure de chaque séance.",
+        planWeek: (n) => `Semaine ${n}`,
+        planRace: "Course",
+        planIcs: "Télécharger le calendrier (.ics)",
+        dataLegend: "Mes données",
+        dataHelp: "Vos réglages et objectifs sont enregistrés dans ce navigateur.",
+        dataExport: "Exporter (JSON)",
+        dataImport: "Importer",
+        dataImportConfirm: "Remplacer vos réglages et objectifs par ceux du fichier ?",
+        dataImportError: "Fichier illisible : ce n'est pas un export de cette page.",
+        dataImported: (n) => `Importé : ${n} objectif(s).`,
+        weekdays: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'],
+        locale: 'fr-FR',
     },
     en: {
         title: "Run calculator",
@@ -66,6 +104,44 @@ const I18N = {
         goalInvalid: "Enter a valid distance and time goal.",
         durationsSentence: (d) => `At ${d.pace}/km for ${d.dur}, you will run ${d.dist} km`,
         goalSentence: (d) => `To cover ${d.dist} km in ${d.dur}, you need to run at ${d.pace}/km (${d.speed})`,
+        objectivesLegend: "My objectives",
+        objName: "Race:",
+        objDistance: "Distance (km):",
+        objDate: "Date:",
+        objTime: "Time goal:",
+        objUrl: "Race website:",
+        objAdd: "Add",
+        objNone: "No objectives yet.",
+        objInvalid: "Enter at least a name and a date.",
+        objUse: "Calculate",
+        objPlan: "Plan",
+        objDelete: "Delete",
+        objDeleteConfirm: (name) => `Delete objective “${name}”?`,
+        daysLeft: (n) => (n > 1 ? `in ${n} days` : n === 1 ? 'tomorrow' : n === 0 ? 'today' : 'past'),
+        planLegend: "Training plan",
+        planObjective: "Objective:",
+        planPattern: "Pattern:",
+        planChoose: "— choose —",
+        planSuggested: "suggested",
+        planDays: "Training days:",
+        planDaysNeeded: (n, m) => `This pattern has ${n} sessions a week: tick ${n} days (${m} ticked).`,
+        planProposal: "Days proposed by the pattern",
+        planNoObjective: "Add an objective first.",
+        planSummary: (d) => `${d.weeks} weeks, from ${d.start} to ${d.race}.`,
+        planStartedPast: "Note: this plan should have started before today.",
+        planNoVma: "Tick VMA and enter your VMA pace to see each session's pace.",
+        planWeek: (n) => `Week ${n}`,
+        planRace: "Race",
+        planIcs: "Download calendar (.ics)",
+        dataLegend: "My data",
+        dataHelp: "Your settings and objectives are saved in this browser.",
+        dataExport: "Export (JSON)",
+        dataImport: "Import",
+        dataImportConfirm: "Replace your settings and objectives with the file's?",
+        dataImportError: "Unreadable file: not an export from this page.",
+        dataImported: (n) => `Imported: ${n} objective(s).`,
+        weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        locale: 'en-GB',
     },
 };
 
@@ -83,6 +159,54 @@ const paceForDistance = document.getElementById('paceForDistance');
 const langToggle = document.getElementById('langToggle');
 const langFlag = document.getElementById('langFlag');
 const styleToggle = document.getElementById('styleToggle');
+
+// Settings and objectives, saved in this browser (see plan.js sanitizeData).
+const STORE_KEY = 'run-data';
+function loadData() {
+    try {
+        return sanitizeData(JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
+    } catch (e) {
+        return { settings: {}, objectives: [] };
+    }
+}
+let data = loadData();
+function saveData() {
+    try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+            settings: data.settings, objectives: data.objectives,
+        }));
+    } catch (e) {
+        // storage unavailable or full: keep working for this page load
+    }
+}
+
+const SETTING_INPUTS = {
+    pace: paceInput,
+    goalDistance: distToCover,
+    goalTime: durationGoal,
+    durationPace: durationPaceInput,
+    duration: durationInput,
+};
+function applySettings() {
+    for (const [key, input] of Object.entries(SETTING_INPUTS)) {
+        if (typeof data.settings[key] === 'string') input.value = data.settings[key];
+    }
+    if (typeof data.settings.vma === 'boolean') paceVMA.checked = data.settings.vma;
+}
+applySettings();
+for (const [key, input] of Object.entries(SETTING_INPUTS)) {
+    input.addEventListener('input', () => {
+        data.settings[key] = input.value;
+        saveData();
+    });
+}
+paceVMA.addEventListener('change', () => {
+    data.settings.vma = paceVMA.checked;
+    saveData();
+});
+
+// Called after every recomputation and language change (see planner.js).
+const updateHooks = [];
 
 const DISTANCES = [
     // [km, label (i18n key or literal), %VMA held over that distance]
@@ -194,6 +318,7 @@ function update() {
     updatePace();
     updateDurations();
     updatePaceForDistance();
+    for (const hook of updateHooks) hook();
 }
 
 function applyLang() {

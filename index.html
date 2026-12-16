@@ -47,6 +47,10 @@
          .sport-only {
              display: none;
          }
+         .slot {
+             color: gray;
+             font-size: smaller;
+         }
         </style>
     </head>
     <body>
@@ -87,7 +91,54 @@
                 <input type="text" id="duration" value="45m" placeholder="45m, 1h10"/></div>
             <div id="durations" class="result"></div>
         </fieldset>
+        <fieldset id="fs-objectives">
+            <legend data-i18n="objectivesLegend">Mes objectifs</legend>
+            <div class="obj-layout">
+            <div id="objectives"></div>
+            <form id="objForm" autocomplete="off">
+                <div class="row"><label for="objName" data-i18n="objName">Course :</label>
+                    <input type="text" id="objName" maxlength="120" required/></div>
+                <div class="row"><label for="objDistance" data-i18n="objDistance">Distance (km) :</label>
+                    <input type="text" id="objDistance" inputmode="decimal" list="objDistances" placeholder="21,1"/></div>
+                <datalist id="objDistances">
+                    <option value="5"></option>
+                    <option value="10"></option>
+                    <option value="21,1"></option>
+                    <option value="42,195"></option>
+                </datalist>
+                <div class="row"><label for="objDate" data-i18n="objDate">Date :</label>
+                    <input type="date" id="objDate" required/></div>
+                <div class="row"><label for="objTime" data-i18n="objTime">Objectif de temps :</label>
+                    <input type="text" id="objTime" placeholder="1h30, 3:15:00"/></div>
+                <div class="row"><label for="objUrl" data-i18n="objUrl">Site de la course :</label>
+                    <input type="url" id="objUrl" placeholder="https://"/></div>
+                <div class="row"><button type="submit" data-i18n="objAdd">Ajouter</button>
+                    <span id="objError" class="warning"></span></div>
+            </form>
+            </div>
+        </fieldset>
+        <fieldset id="fs-plan">
+            <legend data-i18n="planLegend">Plan d'entraînement</legend>
+            <div class="row"><label for="planObjective" data-i18n="planObjective">Objectif :</label>
+                <select id="planObjective"></select></div>
+            <div class="row"><label for="planPattern" data-i18n="planPattern">Modèle :</label>
+                <select id="planPattern"></select></div>
+            <div class="row"><span class="label" data-i18n="planDays">Jours d'entraînement :</span>
+                <span id="planDays"></span></div>
+            <div id="planOut"></div>
+        </fieldset>
+        <fieldset id="fs-data">
+            <legend data-i18n="dataLegend">Mes données</legend>
+            <div class="row"><span data-i18n="dataHelp">Vos réglages et objectifs sont enregistrés dans ce navigateur.</span></div>
+            <div class="row"><button type="button" id="dataExport" data-i18n="dataExport">Exporter (JSON)</button>
+                <button type="button" id="dataImportBtn" data-i18n="dataImport">Importer</button>
+                <input type="file" id="dataImport" accept="application/json,.json" hidden/>
+                <span id="dataMsg"></span></div>
+        </fieldset>
         <script src="time.js"></script>
+        <script src="patterns.js"></script>
+        <script src="plan.js"></script>
         <script src="run.js"></script>
+        <script src="planner.js"></script>
     </body>
 </html>

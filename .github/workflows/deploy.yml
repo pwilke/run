@@ -32,4 +32,4 @@ jobs:
           echo 'pwilke.fr ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM3kFDtC8Ikttn8lUqelmWzKjqxdKnQlBhTUl4V2tvvU' > ~/.ssh/known_hosts
           rsync -rlpcz --chmod=F664 -i \
             -e "ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            index.html run.js time.js sport.css flag-fr.svg flag-gb.svg webpage@pwilke.fr:/var/www/html/run/
+            index.html run.js time.js plan.js patterns.js planner.js sport.css flag-fr.svg flag-gb.svg webpage@pwilke.fr:/var/www/html/run/
