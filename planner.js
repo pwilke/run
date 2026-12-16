@@ -227,6 +227,33 @@ function renderPlan() {
     if (!vma) out.push(el('p', { class: 'muted' }, t.planNoVma));
 
     const nextDay = [...plan.sessions.map((s) => s.day), plan.race].find((d) => d >= now);
+    const ctx = { o, pattern, plan, vma, now, nextDay };
+    const view = data.settings.planView === 'list' ? 'list' : 'grid';
+    const viewButton = (v, label) => el('button', {
+        type: 'button',
+        class: v === view ? 'active' : '',
+        'aria-pressed': String(v === view),
+        onclick: () => {
+            data.settings.planView = v;
+            saveData();
+            renderPlan();
+        },
+    }, label);
+    out.push(el('div', { class: 'view-switch' },
+        viewButton('grid', t.planGrid), ' ', viewButton('list', t.planList)));
+    out.push(view === 'grid' ? planGrid(ctx) : planList(ctx));
+
+    out.push(el('p', {}, el('button', { type: 'button', onclick: () => downloadIcs(o, pattern, plan, vma) }, t.planIcs)));
+    planOut.replaceChildren(...out);
+}
+
+const raceLabel = (o) => I18N[lang].planRace + ' : ' + o.name + (o.time ? ' (' + o.time + ')' : '');
+const dayClass = (day, ctx) => (day < ctx.now ? 'past' : day === ctx.nextDay ? 'next' : '');
+
+// One row per session, grouped by week.
+function planList({ o, pattern, plan, vma, now, nextDay }) {
+    const t = I18N[lang];
+    const ctx = { now, nextDay };
     const table = el('table', { class: 'plan' });
     let week = 0;
     for (const s of plan.sessions) {
@@ -234,19 +261,53 @@ function renderPlan() {
             week = s.week;
             table.append(el('tr', { class: 'week' }, el('th', { colspan: '2' }, t.planWeek(week))));
         }
-        const cls = s.day < now ? 'past' : s.day === nextDay ? 'next' : '';
-        table.append(el('tr', { class: cls },
+        table.append(el('tr', { class: dayClass(s.day, ctx) },
             el('td', { class: 'date' }, shortDate(s.day)),
             el('td', {}, annotateZones(s.text, vma, ZONES, formatPace), ' ',
                 el('span', { class: 'slot' }, pattern.slots[lang][s.slot]))));
     }
     table.append(el('tr', { class: 'race' + (plan.race === nextDay ? ' next' : '') },
         el('td', { class: 'date' }, shortDate(plan.race)),
-        el('td', {}, t.planRace + ' : ' + o.name + (o.time ? ' (' + o.time + ')' : ''))));
-    out.push(table);
+        el('td', {}, raceLabel(o))));
+    return table;
+}
 
-    out.push(el('p', {}, el('button', { type: 'button', onclick: () => downloadIcs(o, pattern, plan, vma) }, t.planIcs)));
-    planOut.replaceChildren(...out);
+// One row per week, one column per training day (and race day).
+function planGrid({ o, pattern, plan, vma, now, nextDay }) {
+    const t = I18N[lang];
+    const ctx = { now, nextDay };
+    const raceWd = weekdayOf(plan.race);
+    const cols = [...new Set([...o.days, raceWd])].sort((a, b) => a - b);
+    const byDay = new Map(plan.sessions.map((s) => [s.day, s]));
+    const raceMonday = plan.race - raceWd;
+    const nWeeks = pattern.weeks.length;
+
+    const head = el('tr', {}, el('th', {}),
+        ...cols.map((d) => {
+            const slot = o.days.indexOf(d);
+            return el('th', {}, t.weekdays[d],
+                slot >= 0 ? el('span', { class: 'slot' }, pattern.slots[lang][slot]) : null);
+        }));
+    const rows = [];
+    for (let w = 1; w <= nWeeks; w++) {
+        const monday = raceMonday - (nWeeks - w) * 7;
+        const cells = cols.map((d) => {
+            const day = monday + d;
+            const dnum = el('span', { class: 'dnum' }, formatDay(day, { day: 'numeric' }));
+            if (day === plan.race) {
+                return el('td', { class: 'race' + (day === nextDay ? ' next' : '') }, dnum, raceLabel(o));
+            }
+            const s = byDay.get(day);
+            if (!s) return el('td', { class: 'rest' + (day > plan.race ? ' after' : '') });
+            return el('td', { class: dayClass(day, ctx) }, dnum,
+                annotateZones(s.text, vma, ZONES, formatPace));
+        });
+        rows.push(el('tr', {},
+            el('th', { class: 'wk' }, t.planWeekShort(w),
+                el('span', { class: 'slot' }, formatDay(monday, { day: 'numeric', month: 'short' }))),
+            ...cells));
+    }
+    return el('div', { class: 'grid-wrap' }, el('table', { class: 'plan-grid' }, el('thead', {}, head), el('tbody', {}, ...rows)));
 }
 
 planObjective.addEventListener('change', () => {

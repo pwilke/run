@@ -369,6 +369,84 @@ html.sport table.plan tr.race td {
     background: var(--navy);
 }
 
+/* Plan: view switch and grid */
+html.sport .view-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    margin: 0.2rem 0 0.8rem;
+    border-radius: 999px;
+    background: var(--bg);
+}
+html.sport .view-switch button {
+    background: transparent !important;
+    color: var(--muted) !important;
+    border-radius: 999px !important;
+    padding: 0.3rem 0.95rem !important;
+}
+html.sport .view-switch button.active {
+    background: var(--navy) !important;
+    color: #fff !important;
+}
+html.sport .grid-wrap { overflow-x: auto; }
+html.sport table.plan-grid {
+    width: 100%;
+    border: 0;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
+    font-size: 0.8rem;
+    line-height: 1.3;
+}
+html.sport table.plan-grid tr,
+html.sport table.plan-grid th,
+html.sport table.plan-grid td { border: 0; }
+html.sport table.plan-grid thead th {
+    padding: 0.2rem 0.45rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--navy);
+}
+html.sport table.plan-grid thead th:first-child { width: 3.4rem; }
+html.sport table.plan-grid .slot {
+    display: block;
+    margin: 0.1rem 0 0;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted);
+}
+html.sport table.plan-grid th.wk {
+    padding: 0.45rem 0.2rem;
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--track);
+}
+html.sport table.plan-grid td {
+    padding: 0.45rem 0.5rem;
+    border-radius: 8px;
+    background: #f5f6f8;
+    color: var(--ink);
+}
+html.sport table.plan-grid td.rest { background: transparent; box-shadow: inset 0 0 0 1px #eceef1; }
+html.sport table.plan-grid td.rest.after { box-shadow: none; }
+html.sport table.plan-grid td.past { opacity: 0.45; }
+html.sport table.plan-grid td.next { background: #fff3ee; box-shadow: inset 0 0 0 2px var(--track); }
+html.sport table.plan-grid td.race { background: var(--navy); color: #fff; font-weight: 800; }
+html.sport table.plan-grid .dnum {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--muted);
+}
+html.sport table.plan-grid td.race .dnum { color: rgba(255, 255, 255, 0.7); }
+
 @media (max-width: 720px) {
     html.sport body {
         grid-template-columns: 1fr;
@@ -383,4 +461,5 @@ html.sport table.plan tr.race td {
     html.sport .obj-layout { grid-template-columns: 1fr; }
     html.sport #objForm { padding: 0.9rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
     html.sport table.plan td.date { width: auto; }
+    html.sport table.plan-grid { min-width: 38rem; }
 }

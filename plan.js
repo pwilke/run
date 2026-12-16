@@ -132,7 +132,7 @@ function safeUrl(url) {
     }
 }
 
-const SETTING_KEYS = ['pace', 'goalDistance', 'goalTime', 'durationPace', 'duration'];
+const SETTING_KEYS = ['pace', 'goalDistance', 'goalTime', 'durationPace', 'duration', 'planView'];
 
 // Normalizes saved or imported data; anything unexpected is dropped.
 // Throws on input that is not this app's data at all.
